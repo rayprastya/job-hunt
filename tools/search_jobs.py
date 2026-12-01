@@ -69,7 +69,7 @@ for kw in keywords:
         extra = "&f_WT=2" if (r == "WW" or a.remote_only) else ""
         for start in range(0, 25 * a.limit_pages, 25):
             qs.append(f"/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords={kw}&geoId={GEO.get(r, GEO['WW'])}{extra}&f_TPR=r{a.days*86400}&start={start}")
-js = "(async()=>{const out=[];for(const u of %s){await new Promise(z=>setTimeout(z,1800));try{out.push(await (await fetch(encodeURI(u))).text())}catch(e){out.push('')}}return out.join('\\n<!--SPLIT-->\\n')})()" % json.dumps(qs)
+js = "(async()=>{const out=[];for(const u of %s){await new Promise(z=>setTimeout(z,1800));try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);out.push(await (await fetch(encodeURI(u),{signal:ac.signal})).text());clearTimeout(tm)}catch(e){out.push('')}}return out.join('\\n<!--SPLIT-->\\n')})()" % json.dumps(qs)
 raw = run(js) or ""
 found = {}
 for li in raw.split("<li>"):
@@ -81,10 +81,11 @@ for li in raw.split("<li>"):
 print(f"search: {len(found)} unique postings")
 
 # 2) enrich via the logged-in API (apply method, external URL, applied flag, description)
+# Every fetch aborts after 20 s: one stuck voyager request used to hang the whole run until the bridge timed out.
 ids = list(found)
 js = """(async()=>{const csrf=(document.cookie.match(/JSESSIONID="?([^";]+)/)||[])[1];const H={headers:{'csrf-token':csrf,'accept':'application/json'}};
 const ids=%s;const out={};await Promise.all(Array.from({length:4},async(_,w)=>{for(let i=w;i<ids.length;i+=4){const j=ids[i];try{
-const d=await (await fetch('/voyager/api/jobs/jobPostings/'+j,H)).json();const am=d.applyMethod||{};const k=Object.keys(am)[0]||'';
+const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);const d=await (await fetch('/voyager/api/jobs/jobPostings/'+j,{...H,signal:ac.signal})).json();clearTimeout(tm);const am=d.applyMethod||{};const k=Object.keys(am)[0]||'';
 out[j]={apply:k.split('.').pop(),url:am[k]?.companyApplyUrl||'',applied:!!d.applyingInfo?.applied,loc:d.formattedLocation||'',desc:(d.description?.text||'').slice(0,4000)}}catch(e){out[j]={err:String(e)}}
 await new Promise(z=>setTimeout(z,300))}}));return JSON.stringify(out)})()""" % json.dumps(ids)
 info = json.loads(run(js) or "{}")

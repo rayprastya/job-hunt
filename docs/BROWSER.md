@@ -134,6 +134,8 @@ Go back to the page from step 1 and untick the box, or just restart the browser.
 - Close tabs you don't need first: attaching can wake sleeping tabs and slow the computer.
 - Don't use the browser heavily while a batch runs; the agent brings its own tab to the front to fill forms.
 - When you're done, switch the toggle off again.
+- macOS: if `cdpd.mjs` fails with `EPERM ... DevToolsActivePort`, start it with
+  `CDP_WS=ws://127.0.0.1:9222/devtools/browser node tools/cdpd.mjs` instead (see `docs/TROUBLESHOOTING.md`).
 
 ---
 
