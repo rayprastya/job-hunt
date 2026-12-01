@@ -1,6 +1,7 @@
 """Two-way sync between me/tracker.csv and the Google Sheet, through the browser (tools/cdpd.mjs bridge).
 
-Usage: python3 sheet_push.py [tab-id] [--pull]   (without a tab id it opens its own tab)
+Usage: python3 sheet_push.py [tab-id] [--pull]
+(without a tab id it reuses an open tab of the tracker sheet, and opens a new tab only when none is open)
 The sheet is the source of truth: it is read first and merged into me/tracker.csv (anything you edited, added or
 deleted in the sheet wins), then the merged tracker is written back to the sheet from A1.
 --pull only reads the sheet into me/tracker.csv (run it before deciding whether a job was already applied).
@@ -88,8 +89,21 @@ def write_csv(path, rows):
         csv.writer(f).writerows(rows)
 
 
+def open_sheet_tab():
+    """An already-open tab of this tracker sheet (matched by sheet id in the URL), so repeated syncs don't pile up tabs."""
+    sid = re.search(r"/d/([\w-]+)", SHEET)[1]
+    try:
+        tabs = post("list", {}) or []
+    except Exception:
+        tabs = []
+    for t in tabs:
+        if re.search(r"docs\.google\.com/spreadsheets/(?:u/\d+/)?d/" + re.escape(sid) + r"(?:[/?#]|$)", t.get("url", "")):
+            return t["id"]
+    return None
+
+
 if TAB is None:
-    TAB = post("raw", {"method": "Target.createTarget", "params": {"url": "about:blank"}})["targetId"]
+    TAB = open_sheet_tab() or post("raw", {"method": "Target.createTarget", "params": {"url": "about:blank"}})["targetId"]
 post("activate", {"id": TAB})
 GID = (re.search(r"gid=(\d+)", SHEET) or [None, "0"])[1]  # the tab in the saved link (default: first tab)
 post("goto", {"id": TAB, "url": SHEET.split("#")[0].split("?")[0] + f"#gid={GID}&range=A1"})
