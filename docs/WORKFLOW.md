@@ -44,6 +44,10 @@ Any agent (Claude, Codex, Gemini, ...) follows this. Facts about the person come
 - Filter out: already applied, learned no-nos (`preferences.avoid`, see `me/preferences.md`), skip companies/countries from the profile, titles outside the target,
   local-language-required roles, "must already live in X / citizens only" roles.
 - Also scan LinkedIn content search for hiring posts; log good ones as leads (never email people on the user's behalf).
+- Company lists: if `me/target-companies.md` exists, check those companies' careers pages for open target roles too.
+  Build it from [hiring-without-whiteboards](https://github.com/poteto/hiring-without-whiteboards) (companies that interview
+  with real work, not whiteboard puzzles), filtered by the user's regions and skip lists. Entries can be years old,
+  so confirm the role is open before applying, and apply the same filters as any other job.
 
 ### Hiring posts (not job listings)
 `python3 tools/search_posts.py --days 7` finds LinkedIn *posts* ("we're hiring …") through Google and reads each
